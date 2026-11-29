@@ -24,6 +24,7 @@
     "migrar:producao": "tsx scripts/migrar-producao.ts",
     "importar:card-win": "tsx scripts/importar-card-win.ts",
     "carregar:modelos": "tsx scripts/carregar-modelos-iniciais.ts",
+    "carregar:flash-exemplo": "tsx scripts/carregar-flash-exemplo.ts",
     "gerar:manual": "tsx scripts/gerar-manual.ts",
     "gerar:manual-pdf": "tsx scripts/gerar-manual-pdf.ts",
     "gerar:manual-video": "tsx scripts/gerar-manual-video.ts",

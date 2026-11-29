@@ -1541,6 +1541,16 @@ sem a branch `homologacao` no remoto).
   a migration no build, antes do código no ar, no banco real.
 - **Carga inicial**: banco novo nasce vazio. `npm run db:seed` e `npm run carregar:modelos
   -- --gravar`, com a `DATABASE_URL` da homologação no comando (ver README).
+- **Projeto de exemplo do Flash Report**: `npm run carregar:flash-exemplo -- --gravar`
+  (`src/lib/flash-exemplo.ts`, simulação por padrão). Cria "Exemplo – Redução do tempo de
+  atendimento (DMAIC)" (`EXEMPLO-FLASH-001`) com TODOS os campos preenchidos e cada situação
+  do relatório: 5 fases DMAIC + ações soltas, ação concluída/em curso/atrasada/bloqueada/liberada
+  pelo líder/sem datas/sem responsável, riscos e bloqueios (inclusive vencido, pedido de ajuda e
+  resolvido), replanejamento com motivo, links, comentários, matriz de priorização e histórico
+  semana a semana (curva S e semanas passadas). As datas são relativas a hoje (a semana corrente é
+  a 8ª de 15); o script RECRIA o projeto a cada execução e cria três colaboradores "… Exemplo" se
+  faltarem. As ações nascem com `createdAt` 8 semanas atrás, para a foto semanal ser fiel; isso
+  adianta o "início do registro" do banco inteiro. Só para homologação: não rode na produção.
 
 ## Migrations em produção
 

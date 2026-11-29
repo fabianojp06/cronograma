@@ -245,7 +245,7 @@ homologação:
 DATABASE_URL="<url do banco da homologação>" npm run importar:pla-dep
 ```
 
-O mesmo vale para `importar:cro-dep`, `importar:card-win` e `carregar:modelos`.
+O mesmo vale para `importar:cro-dep`, `importar:card-win`, `carregar:modelos` e `carregar:flash-exemplo`.
 Nunca cole a URL do banco em chat, issue ou commit.
 
 ## Scripts
@@ -269,6 +269,7 @@ Nunca cole a URL do banco em chat, issue ou commit.
 | `npm run importar:card-win` | Importa uma semana do Card WIN (simula, a menos que receba `--gravar`) |
 | `npm run validar:importacao` | Confere a importação contra a planilha de origem |
 | `npm run carregar:modelos` | Carrega os modelos de projeto iniciais |
+| `npm run carregar:flash-exemplo` | Carrega um projeto de exemplo com tudo preenchido, para validar o Flash Report (só homologação; simula, a menos que receba `--gravar`) |
 
 ## Banco de dados e migrations
 
