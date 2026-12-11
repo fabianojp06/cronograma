@@ -20,10 +20,19 @@ export const CAMPOS_TEXTO_OPCIONAIS = [
 
 export type CampoTextoOpcional = (typeof CAMPOS_TEXTO_OPCIONAIS)[number]
 
+/**
+ * Campos do Flash Report. Diferente dos opcionais acima, **ausente não é vazio**:
+ * a chave só entra nos dados quando o formulário traz o campo (vazio → `null`),
+ * para uma aba aberta antes desta versão não apagar o que já estava gravado.
+ */
+export const CAMPOS_FLASH = ['cliente', 'objetivo'] as const
+export type CampoFlash = (typeof CAMPOS_FLASH)[number]
+const LIMITE_FLASH: Record<CampoFlash, number> = { cliente: 120, objetivo: 1000 }
+
 export type DadosProjeto = {
   nome: string
   prioridade: number | null
-} & { [C in CampoTextoOpcional]: string | null }
+} & { [C in CampoTextoOpcional]: string | null } & { [C in CampoFlash]?: string | null }
 
 /** Erros indexados pelo nome do campo — a UI exibe a mensagem junto ao input. */
 export type ErrosProjeto = Partial<Record<keyof DadosProjeto, string>>
@@ -50,11 +59,27 @@ function lerCampo(entrada: EntradaProjeto, campo: string): string {
   return typeof bruto === 'string' ? bruto.trim() : ''
 }
 
+function campoPresente(entrada: EntradaProjeto, campo: string): boolean {
+  const bruto =
+    typeof (entrada as FormData).get === 'function'
+      ? (entrada as FormData).get(campo)
+      : (entrada as Record<string, FormDataEntryValue | null | undefined>)[campo]
+  return typeof bruto === 'string'
+}
+
 function limiteDoCampo(campo: CampoTextoOpcional): number {
   return campo === 'comentario' ? TAMANHO_MAXIMO_COMENTARIO : TAMANHO_MAXIMO_TEXTO
 }
 
-export function validarDadosProjeto(entrada: EntradaProjeto): ResultadoValidacao {
+export type OpcoesValidacao = {
+  /** Na CRIAÇÃO a prioridade é obrigatória; na edição de projeto antigo, não. */
+  prioridadeObrigatoria?: boolean
+}
+
+export function validarDadosProjeto(
+  entrada: EntradaProjeto,
+  opcoes: OpcoesValidacao = {},
+): ResultadoValidacao {
   const erros: ErrosProjeto = {}
 
   const nome = lerCampo(entrada, 'nome')
@@ -76,7 +101,9 @@ export function validarDadosProjeto(entrada: EntradaProjeto): ResultadoValidacao
 
   let prioridade: number | null = null
   const prioridadeBruta = lerCampo(entrada, 'prioridade')
-  if (prioridadeBruta !== '') {
+  if (prioridadeBruta === '') {
+    if (opcoes.prioridadeObrigatoria) erros.prioridade = 'Informe a prioridade do projeto.'
+  } else {
     const numero = Number(prioridadeBruta)
     if (!Number.isInteger(numero) || numero < 1) {
       erros.prioridade = 'A prioridade deve ser um número inteiro maior ou igual a 1.'
@@ -85,7 +112,17 @@ export function validarDadosProjeto(entrada: EntradaProjeto): ResultadoValidacao
     }
   }
 
+  const flash: { [C in CampoFlash]?: string | null } = {}
+  for (const campo of CAMPOS_FLASH) {
+    if (!campoPresente(entrada, campo)) continue
+    const valor = lerCampo(entrada, campo)
+    if (valor.length > LIMITE_FLASH[campo]) {
+      erros[campo] = `Este campo deve ter no máximo ${LIMITE_FLASH[campo]} caracteres.`
+    }
+    flash[campo] = valor === '' ? null : valor
+  }
+
   if (Object.keys(erros).length > 0) return { ok: false, erros }
 
-  return { ok: true, dados: { nome, prioridade, ...textos } }
+  return { ok: true, dados: { nome, prioridade, ...textos, ...flash } }
 }

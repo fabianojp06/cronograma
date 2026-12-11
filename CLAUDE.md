@@ -55,8 +55,11 @@ PLA-DEP) e um **drill-down por projeto** (modelo CRO-DEP).
 - Toda mutação de status/data de uma `Acao` deve gravar uma linha em `HistoricoAlteracao`
   (campo, valor antigo, valor novo, timestamp). Isso é o que a planilha não tem hoje e é
   um requisito central do sistema — não pule isso.
-- Datas de negócio calculadas em **dias úteis** (excluir sábados, domingos e feriados
-  nacionais fixos — sem necessidade de calendário de feriados variável no MVP).
+- Datas de negócio calculadas em **dias úteis** (excluir sábados, domingos, feriados
+  nacionais fixos e os móveis ligados à Páscoa: Carnaval — segunda e terça —, Sexta-feira
+  Santa e Corpus Christi, **calculados** em `dias-uteis.ts`, sem tabela nem biblioteca;
+  Quarta-feira de Cinzas conta como dia útil). Estaduais e municipais ficam de fora. Para
+  a CTCEA trabalhar um deles, tire a linha em `MOVEIS_POR_DESLOCAMENTO_DA_PASCOA`.
 - Cores de status na UI: Previsto = azul, Realizado = verde, Atraso (Realizado ausente e
   Previsto < hoje, status != Concluído) = vermelho.
 
@@ -767,7 +770,7 @@ aviso de somente leitura; quem recusa de verdade são as Server Actions).
   já medida); sem data prevista não há o que deslocar; responsável igual ao
   atual não é mudança. Cada caso aparece como observação na linha da prévia.
 - **Deslocar é em DIAS ÚTEIS** (`deslocarDiasUteis`: pula fim de semana e
-  feriado nacional fixo; adiar ou adiantar). Início e término andam juntos
+  feriado, fixo ou móvel; adiar ou adiantar). Início e término andam juntos
   pela mesma quantidade, então a ordem entre eles se mantém.
 - **Limite de 100 ações por operação** (`LIMITE_LOTE`) e de 250 dias úteis.
   A seleção vale por projeto, não entre projetos.
@@ -818,6 +821,19 @@ conteúdo em `src/lib/manual-conteudo.ts` (seções e glossário), regras puras 
   nova (ou passo/dica nova em uma existente), com `desde` na data da entrega —
   é o que alimenta "Novidades". Atualizar o manual faz parte de "pronto", como
   teste e CLAUDE.md.
+- **Pasta `docs/Manual do Usuário/`**: cópia do manual em Markdown, GERADA de `manual-conteudo.ts`,
+  `guia-relatorios.ts` e do glossário (`manual-markdown.ts`, puro). Ao mudar o manual, rode
+  `npm run gerar:manual` e commite o arquivo: `manual-markdown.test.ts` falha se estiver
+  desatualizado (`-- --conferir` só confere). Não edite o `.md` à mão. **PDFs** em `pdf/` (um por perfil,
+  um por funcionalidade e o guia dos relatórios): `npm run gerar:manual-pdf` (Chromium do
+  Playwright) e commite os PDFs e o `manifest.json`; `manual-pdf-plano.test.ts` compara o hash do
+  HTML de origem com o manifesto. Ao mudar o manual, rode os DOIS comandos. **Manual narrado** em `video/<nome>/`
+  (piloto: `primeiros-passos`): página HTML com MP3 embutido que destaca e rola até o trecho falado
+  (regra pura em `manual-video.ts`). A VOZ não é gerada no repositório: `pedido-narracao.md` vai para o
+  Claude web, que devolve um MP3 por trecho (`audio/<id>.mp3`); `npm run gerar:manual-video -- <nome>`
+  mede, junta e calcula os tempos. As telas saem de `npm run capturar:telas-manual` (apaga e recria os
+  dados do banco LOCAL; recusa qualquer outro). Sem os MP3 a página sai só com o texto. Mudou o roteiro:
+  rode o gerador de novo (o teste confere o pedido de narração).
 - **O que o CI cobra** (`manual.test.ts`): toda `page.tsx` de `src/app` precisa
   estar em `rotas` de alguma seção (ou em `ROTAS_SEM_MANUAL`, com motivo); rota
   do manual que deixou de existir quebra; todo item de `MENU` precisa de seção.
@@ -1166,6 +1182,7 @@ usam a mesma conta, em `gantt-geometria.ts` (puro, com teste).
 - **Losango de risco**: prazo de risco/bloqueio ABERTO com ação afetada; laranja e
   cheio se vencido, maior se impacto alto. Risco sem ação ou sem prazo não aparece
   (fica na seção de riscos). Na foto em uma data não há losangos (risco é de hoje).
+- **Período por janela** (`gantt-periodo.ts`, puro): o seletor "Exibir por" tem Mês, Trimestre (padrão), Semestre e Ano, janelas de CALENDÁRIO ("set/26", "3º tri/26", "2º sem/26", "2026"). Trocar de granularidade reabre a janela que contém o início da atual. A grade é sempre semanal: Semestre (~26 colunas) e Ano (~52) rolam de lado dentro do quadro, nunca a página.
 - `faixaDaBarra`/`colunaDeHoje` (em semanas) seguem em `gantt.ts` mas o Gantt não os usa mais.
 
 ## Tela da ação em duas colunas (`AbasAcao`)
@@ -1232,6 +1249,11 @@ Listas longas não vão inteiras para a tela. `paginacao.ts` (puro) lê `?pagina
 (`?pagina=todas` desliga) e fatia; `correspondeABusca` compara sem acento nem
 caixa e exige TODAS as palavras digitadas, em qualquer campo.
 
+- **Prioridade do projeto** (`Projeto.prioridade`, inteiro ≥ 1, 1 = a mais alta): é a coluna
+  logo após "Projeto" no painel e em `/projetos`, e a ordem padrão da lista: CRESCENTE, sem prioridade por último, nome desempata (`ORDEM_PADRAO_PROJETOS` em `projeto-filtros.ts`, usada por painel, `/projetos`, Dashboards e Excel; não escreva o `orderBy` à mão). É **obrigatória na
+  criação** pelo formulário "Novo projeto" (`criarProjeto` passa `prioridadeObrigatoria`); a edição
+  de projeto antigo sem prioridade continua possível (mostra "-"). Promover WIN, usar modelo e a
+  importação de planilha NÃO exigem: o banco segue aceitando nulo.
 - **Painel e `/projetos`**: 25 por página, campo "Buscar" (nome, referência,
   equipe, categoria, responsável) junto dos filtros (`?busca=`). Os indicadores
   do painel somam a carteira FILTRADA inteira, não só a página. O Excel de
@@ -1336,6 +1358,78 @@ projeto, por exemplo). Regra pura em `primeiro-acesso.ts`.
 - As telas "Minhas ações", "Meus projetos" e "Notificações" ainda explicam como
   se ligar a um colaborador, mas na prática o desvio para `/bem-vindo` vem antes.
 
+## Flash Report e Sinal do projeto
+
+Relatório semanal do projeto para a diretoria (`/projetos/[id]/flash-report?semana=aaaa-ss`)
+e o "Sinal" (farol) na lista, no painel e no Excel. Regras puras em `avanco-fisico.ts`,
+`farol-projeto.ts` e `flash-report.ts`; leitura em `flash-report-servidor.ts`;
+telas em `src/components/flash-report/`.
+
+- **O sinal tem UM só cálculo** (`farol-projeto.ts`): desvio = realizado − previsto, em
+  p.p. `LIMITE_ATRASADO` −10, `LIMITE_ATENCAO` −3, `LIMITE_ADIANTADO` +3. **A fronteira
+  −3 pertence a Atenção** (e −10 a Atrasado). Risco de impacto ALTO aberto com prazo
+  vencido sobe um nível de gravidade. Lista, painel, Excel e Flash Report chamam a mesma
+  função; não recalcule o sinal em outro lugar.
+- **Duas medidas, dois nomes.** "Avanço físico" é ponderado por dias úteis previstos
+  (previsto pela posição de hoje no intervalo; realizado pelo status 0/25/50/75/100). O
+  "percentual concluído" do painel conta AÇÕES. Nunca chame um pelo nome do outro.
+- **Macroetapa é opcional** (`Macroetapa`, `Acao.macroetapaId`); ação sem ela cai no grupo
+  "Sem macroetapa" e entra no total. O histórico da ação grava o NOME da macroetapa, não o
+  id. **Excluir só desvincula** as ações e registra histórico. Criar e renomear usam trava
+  advisory por projeto (limite de 12 por projeto), para duas abas não furarem o teto.
+- **`RiscoProjeto.pedeAjuda`** alimenta o bloco "Pedido de ajuda" e não gera histórico
+  (não é campo auditado do risco).
+- **Regra de data única**: `corte = min(hoje, sábado da semana escolhida)`. Semana de hoje
+  é avaliada até hoje; passada, até o sábado. Previsto, realizado, curva e farol usam o
+  mesmo corte. Numa semana passada, avanço, farol, curva e alerta de desvio das macroetapas
+  usam a foto DAQUELA semana (previsto e realizado de cada ponto da curva saem da mesma
+  foto, então o ponto da semana escolhida bate com o cabeçalho mesmo após replanejamento);
+  os alertas de ações atrasadas e bloqueadas, os riscos e as próximas atividades são sempre
+  de HOJE (o aviso diz).
+- **"Hoje" é `inicioDeHojeUTC`**, o mesmo da lista, do painel e do Excel: o relatório e o
+  sinal da lista nunca divergem à noite (21h–23h59 em Brasília). Levar o sistema inteiro
+  para o horário de Brasília é uma decisão à parte, que mexeria em todas essas telas.
+- **Células do Gantt macro**: por semana de cada macroetapa até a escolhida, avanço no fim
+  da semana (foto dela): `ATENCAO` se desvio ≤ −3; senão `REALIZADO` (verde) só se houve
+  avanço (realizado > 0); senão `DECORRIDO` (contorno neutro, texto "Decorrido, sem
+  avanço"). Semana passada sem foto é `DECORRIDO`; depois da escolhida, `PLANEJADO`.
+  Verde sempre significa realizado, nunca "o tempo passou".
+- **Modelo DMAIC é OPCIONAL** (`dmaic.ts`, puro). `FASES_DMAIC` (D – Definir, M – Medir, A – Analisar,
+  I – Melhorar, C – Controlar) tem a descrição de cada fase, resumida dos artigos da Nomus e da Sults.
+  O botão "Usar modelo DMAIC" (`aplicarModeloDmaic`, mesma trava advisory) cria só as fases que faltam, ao fim
+  da lista; se não couberem todas nas 12 vagas, não cria nenhuma. **A fase é reconhecida pelo NOME**
+  (`chaveDoNome`): renomear para outro texto tira a macroetapa do DMAIC. `Macroetapa.descricao` (até 500) é
+  opcional, aparece na tela do projeto, na dica da linha do Gantt macro e em "O que é cada macroetapa".
+  `faseAtual` = primeira fase, na ordem D-M-A-I-C, com ações e realizado < 100 (só aparece com fases DMAIC).
+  Alerta `FASE_FORA_DE_ORDEM`: fase posterior com avanço enquanto uma anterior COM AÇÕES está em 0% (parcial
+  não alerta: sobreposição é normal). Marco de aprovação por fase (tollgate) ficou de fora de propósito.
+- **Modelos de projeto levam a macroetapa** (`ModeloAcao.macroetapa`, NOME em texto): "salvar como modelo" a
+  copia, o editor tem o campo por ação (sugere as fases DMAIC), e "usar o modelo" cria as macroetapas (nomes
+  distintos por `chaveDoNome`, ordem de aparição, descrição das fases DMAIC) e vincula as ações, na mesma
+  transação do projeto. O modelo inicial "Projeto de melhoria de processo (DMAIC)" exige rodar
+  `npm run carregar:modelos -- --gravar` em cada banco.
+- **Impressão** (`ESTILO_IMPRESSAO` em `flash-report/page.tsx`, escala em `flash-impressao.ts`): A4 paisagem; o `zoom` é ESTIMADO pelo conteúdo (macroetapas, riscos, alertas, pedidos de ajuda, avisos), entre 0,75 e 0,5, para caber numa folha; abaixo de 0,5 segue para a segunda, com quebra só entre blocos. É estimativa de altura, não medida: se um projeto real ainda sair em duas folhas, ajuste `FOLGA`/as alturas de bloco. Cores preservadas, Gantt macro sem rolagem (colunas `1fr` por `--semanas`) e empilhado com a curva acima de 20 semanas, descrições das macroetapas em lista (o `<details>` não imprime fechado) e rodapé com projeto, semana e emissão. O e2e `impressão` confere folha única no projeto de teste e que nada fica cortado; `PDF_SAIDA=arquivo.pdf` grava PDF e captura.
+- **Ação sem datas previstas pesa 0**, fica fora das médias e é contada num aviso do relatório.
+- **Semanas passadas dependem do histórico** (`foto-em-data`). `acoesNoFimDeCada` precisa do
+  `id` da ação para casar a foto com a macroetapa; sem ele o aviso cai para "estado atual".
+- **O aviso de "anterior ao registro" é da SEMANA ESCOLHIDA**, não do projeto
+  (`semanaAnteriorAoRegistro`, a mesma regra de `anteriorAoRegistro` da foto). Projeto vindo da
+  planilha tem ações com `createdAt` = dia da importação: a semana de hoje e as seguintes à
+  importação são confiáveis e não avisam; só semanas que terminam antes do primeiro registro
+  do sistema avisam. Para essas semanas NÃO se grava foto (uma foto vazia zerava o previsto da
+  curva): o previsto vem do plano atual e o realizado fica sem dado ("—"). Não dá para
+  recuperar o passado anterior ao sistema (o percentual de ação em curso não existe em lugar
+  nenhum) — decisão do negócio: só vale de agora em diante.
+- **Reimportar a planilha de um projeto já em uso** não gera histórico e corrompe a
+  reconstrução das semanas passadas dele, sem aviso: evitar.
+- **`umaCasa` nunca devolve −0** (aparecia "−0,0 p.p."); teste de borda cobre.
+- O cabeçalho mostra `Projeto.responsavel`/líder, cliente e objetivo (`Projeto.cliente`,
+  `Projeto.objetivo`, opcionais).
+- **Fora de escopo, de propósito**: envio por e-mail, relatório consolidado de vários
+  projetos e macroetapas nos modelos de projeto.
+- Manual: seções `flash-report`, `macroetapas`, `sinal-projeto` e
+  `cliente-objetivo-decisao`; glossário com Avanço físico, Desvio, Sinal e Macroetapa.
+
 ## Teste de navegador (Playwright)
 
 `npm run test:e2e` sobe o sistema construído de verdade (`next build` + `next
@@ -1410,19 +1504,53 @@ verde) → PR `homologacao` → `main`, aprovado por quem administra. A `main` �
 produção; o autoloop nunca abre PR nem mescla nela (`scripts/autoloop.sh`/`.ps1` recusam rodar
 sem a branch `homologacao` no remoto).
 
-- **Banco próprio** (Postgres no Railway, serviço `Postgres-WZMG`, acesso por TCP proxy).
-  A `DATABASE_URL` dele é cadastrada na Vercel só para a branch `homologacao`; a de Preview
-  das outras branches continua apontando para o banco de PRODUÇÃO (ver abaixo).
-- **Trava contra migrar produção por engano**: `decidirMigracao` só aplica migration na
-  branch `homologacao` se `HOMOLOGACAO_BANCO_HOST` (host:porta, cadastrado só nela) for
-  igual ao host da `DATABASE_URL`. Sem a trava, ou com host diferente, o build ERRA
-  (falha fechada), em vez de migrar ou publicar contra outro banco. Previews de outras
-  branches continuam sem migrar.
+- **Projeto próprio na Vercel**: `cronograma-homologacao` (`prj_l6yvZ2GWfDrZlV5wxA9hwOTr3sGC`),
+  ligado ao mesmo repositório, com **Production Branch = `homologacao`**. Endereço fixo:
+  `cronograma-homologacao.vercel.app`. A `DATABASE_URL` de produção NUNCA existe nele,
+  que é a proteção de verdade: não há como a homologação alcançar o banco de produção.
+  Os endereços com hash de cada deploy pedem login da Vercel (Vercel Authentication);
+  o endereço fixo não.
+- **Cada projeto só builda a sua branch** (Ignored Build Step, configurado na Vercel):
+  `cronograma-homologacao` pula tudo que não é `homologacao`; `cronograma-lktu` (produção)
+  pula a `homologacao`. Sem isso, cada push geraria um build falho no outro projeto e um
+  check vermelho no PR. Se um check da Vercel voltar a falhar na `homologacao`, comece
+  conferindo essas duas configurações.
+- **Banco próprio** (Postgres no Railway, serviço `Postgres-WZMG`, acesso por TCP proxy
+  público). A `DATABASE_URL` dele é montada à mão (`postgresql://usuario:senha@host:porta/banco`
+  a partir das variáveis do serviço) e cadastrada como Sensitive em Production do projeto
+  da homologação. Nunca cole em chat, issue ou commit.
+- **Migrations**: no projeto da homologação a Vercel enxerga o build como produção
+  (`VERCEL_ENV=production`), então `scripts/migrar-producao.ts` aplica as migrations no
+  banco dela a cada build, e um build sem `DATABASE_URL` falha, como na produção.
+  A trava `HOMOLOGACAO_BANCO_HOST` (`decidirMigracao`, ramo preview + branch `homologacao`)
+  só vale se alguém voltar a construir a branch no projeto de produção: aí o build ERRA
+  se o host da `DATABASE_URL` não for o do banco da homologação, em vez de migrar o banco
+  errado. Previews de outras branches continuam sem migrar.
 - **Login**: o Clerk é o mesmo da produção (a aplicação só tem uma instância, de
   desenvolvimento); as contas valem nos dois ambientes, mas o cadastro de colaborador é do
-  banco: na primeira entrada na homologação a pessoa passa por `/bem-vindo`.
-- **E-mails e cron**: desligados (`RESEND_API_KEY`, `CRON_SECRET` e `EMAIL_ALERTAS` só existem
-  em Production, e o envio exige `VERCEL_ENV=production`).
+  banco: na primeira entrada na homologação a pessoa passa por `/bem-vindo`. As variáveis
+  `NEXT_PUBLIC_CLERK_*` e `CLERK_SECRET_KEY` foram copiadas da produção.
+- **E-mails e cron**: desligados. `RESEND_API_KEY`, `CRON_SECRET`, `EMAIL_ALERTAS` e
+  `EMAILS_EXCECAO` NÃO existem no projeto da homologação (e o envio de e-mail exige a chave).
+  Ao cadastrar variável nova nele, confira antes se ela não religa e-mail ou cron.
+- **Promoção `homologacao` → `main`**: abra o PR com o modelo `promocao.md`
+  (`.github/PULL_REQUEST_TEMPLATE/promocao.md`; pela URL, `?template=promocao.md`). Ele pede
+  a conferência das migrations e da validação na homologação. O workflow `aviso-migration`
+  só roda em PR contra a `main` e, se houver migration nova, deixa uma anotação de aviso e
+  um resumo no job. Não bloqueia: é um lembrete para quem aprova, porque a produção aplica
+  a migration no build, antes do código no ar, no banco real.
+- **Carga inicial**: banco novo nasce vazio. `npm run db:seed` e `npm run carregar:modelos
+  -- --gravar`, com a `DATABASE_URL` da homologação no comando (ver README).
+- **Projeto de exemplo do Flash Report**: `npm run carregar:flash-exemplo -- --gravar`
+  (`src/lib/flash-exemplo.ts`, simulação por padrão). Cria "Exemplo – Redução do tempo de
+  atendimento (DMAIC)" (`EXEMPLO-FLASH-001`) com TODOS os campos preenchidos e cada situação
+  do relatório: 5 fases DMAIC + ações soltas, ação concluída/em curso/atrasada/bloqueada/liberada
+  pelo líder/sem datas/sem responsável, riscos e bloqueios (inclusive vencido, pedido de ajuda e
+  resolvido), replanejamento com motivo, links, comentários, matriz de priorização e histórico
+  semana a semana (curva S e semanas passadas). As datas são relativas a hoje (a semana corrente é
+  a 8ª de 15); o script RECRIA o projeto a cada execução e cria três colaboradores "… Exemplo" se
+  faltarem. As ações nascem com `createdAt` 8 semanas atrás, para a foto semanal ser fiel; isso
+  adianta o "início do registro" do banco inteiro. Só para homologação: não rode na produção.
 
 ## Migrations em produção
 

@@ -53,6 +53,18 @@ describe('validarDadosProjeto', () => {
     expect(resultado.dados.referencia).toBe('PLA-DEP-2026-014')
   })
 
+  it('exige a prioridade só quando a criação pede', () => {
+    for (const prioridade of [undefined, '', '   ']) {
+      const criando = validarDadosProjeto({ nome: 'X', prioridade }, { prioridadeObrigatoria: true })
+      expect(criando.ok, `criando, prioridade=${JSON.stringify(prioridade)}`).toBe(false)
+      if (!criando.ok) expect(criando.erros.prioridade).toMatch(/Informe a prioridade/)
+      // Edição de projeto antigo: continua podendo ficar sem prioridade.
+      expect(validarDadosProjeto({ nome: 'X', prioridade }).ok).toBe(true)
+    }
+    const preenchida = validarDadosProjeto({ nome: 'X', prioridade: '2' }, { prioridadeObrigatoria: true })
+    expect(preenchida.ok && preenchida.dados.prioridade).toBe(2)
+  })
+
   it('converte prioridade válida para número e rejeita valores inválidos', () => {
     const valido = validarDadosProjeto({ nome: 'X', prioridade: '3' })
     expect(valido.ok && valido.dados.prioridade).toBe(3)
@@ -84,5 +96,31 @@ describe('validarDadosProjeto', () => {
     expect(Object.keys(resultado.dados).sort()).toEqual(
       ['nome', 'prioridade', ...CAMPOS_TEXTO_OPCIONAIS].sort(),
     )
+  })
+})
+
+describe('cliente e objetivo (Flash Report)', () => {
+  it('ausentes ficam fora dos dados (não mexer)', () => {
+    const r = validarDadosProjeto({ nome: 'P' })
+    expect(r.ok && 'cliente' in r.dados).toBe(false)
+    expect(r.ok && 'objetivo' in r.dados).toBe(false)
+  })
+
+  it('vazios viram null e preenchidos são aparados', () => {
+    const vazio = validarDadosProjeto({ nome: 'P', cliente: '  ', objetivo: '' })
+    expect(vazio.ok && vazio.dados.cliente).toBeNull()
+    expect(vazio.ok && vazio.dados.objetivo).toBeNull()
+    const cheio = validarDadosProjeto({ nome: 'P', cliente: ' Marinha ', objetivo: ' Entregar ' })
+    expect(cheio.ok && cheio.dados.cliente).toBe('Marinha')
+    expect(cheio.ok && cheio.dados.objetivo).toBe('Entregar')
+  })
+
+  it('recusa cliente acima de 120 e objetivo acima de 1000 caracteres', () => {
+    const r = validarDadosProjeto({ nome: 'P', cliente: 'x'.repeat(121), objetivo: 'y'.repeat(1001) })
+    expect(r.ok).toBe(false)
+    if (r.ok) return
+    expect(r.erros.cliente).toMatch(/120/)
+    expect(r.erros.objetivo).toMatch(/1000/)
+    expect(validarDadosProjeto({ nome: 'P', cliente: 'x'.repeat(120), objetivo: 'y'.repeat(1000) }).ok).toBe(true)
   })
 })

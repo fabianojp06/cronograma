@@ -116,13 +116,44 @@ export function FormularioProjeto({
           <Campo
             nome="prioridade"
             defaultValue={valores?.prioridade}
-            rotulo="Prioridade"
+            rotulo={editando ? 'Prioridade' : 'Prioridade *'}
             erros={erros}
+            required={!editando}
             type="number"
             min={1}
             step={1}
             placeholder="1"
           />
+        </div>
+      </section>
+
+      <section className="border-l-2 border-borderSoft pl-4">
+        <h2 className="font-display text-base font-bold">Contexto</h2>
+        <div className="mt-4 space-y-4">
+          <div className="sm:max-w-md">
+            <Campo
+              nome="cliente"
+              defaultValue={valores?.cliente}
+              rotulo="Cliente"
+              erros={erros}
+              maxLength={120}
+              placeholder="Ex.: Diretoria de Pessoal"
+            />
+          </div>
+          <div>
+            <label className={classeRotulo} htmlFor="objetivo">
+              Objetivo
+            </label>
+            <textarea
+              className={`${classeCampo} min-h-20`}
+              id="objetivo"
+              name="objetivo"
+              defaultValue={valores?.objetivo}
+              maxLength={1000}
+              placeholder="O que o projeto precisa entregar, em poucas linhas"
+            />
+            <Erro mensagem={erros?.objetivo} />
+          </div>
         </div>
       </section>
 

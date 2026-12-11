@@ -1,5 +1,7 @@
 import Link from 'next/link'
 
+import { SinalProjeto } from '@/components/sinal-projeto'
+import type { Farol } from '@/lib/farol-projeto'
 import {
   ROTULO_STATUS_AGREGADO,
   type ResumoProjeto,
@@ -15,6 +17,8 @@ export type LinhaProjeto = {
   responsavel: string | null
   prioridade: number | null
   resumo: ResumoProjeto
+  /** Só vale se quem montou a linha passou `riscos` e `previstoInicio` das ações; sem eles sai SEM_DADOS. */
+  sinal: Farol
 }
 
 /** Traço lateral colorido por status — o painel não usa card com sombra. */
@@ -80,10 +84,12 @@ export function ListaProjetos({
         <thead>
           <tr className="bg-tableHeadBg text-left text-xs font-semibold text-textMuted">
             <th className="px-3 py-2 font-semibold">Projeto</th>
+            <th className="px-3 py-2 font-semibold">Prioridade</th>
             <th className="px-3 py-2 font-semibold">Equipe</th>
             <th className="px-3 py-2 font-semibold">Categoria</th>
             <th className="px-3 py-2 font-semibold">Responsável</th>
             <th className="px-3 py-2 font-semibold">Status</th>
+            <th className="px-3 py-2 font-semibold">Sinal</th>
             <th className="px-3 py-2 font-semibold">Progresso</th>
             <th className="px-3 py-2 text-right font-semibold">Concluídas</th>
           </tr>
@@ -113,6 +119,7 @@ export function ListaProjetos({
                   </Link>
                 ) : null}
               </td>
+              <td className="px-3 py-3 tabular-nums text-textMuted">{linha.prioridade ?? '-'}</td>
               <td className="px-3 py-3 text-textMuted">{linha.equipe ?? '-'}</td>
               <td className="px-3 py-3 text-textMuted">{linha.categoria ?? '-'}</td>
               <td className="px-3 py-3 text-textMuted">{linha.responsavel ?? '-'}</td>
@@ -125,6 +132,9 @@ export function ListaProjetos({
                     {linha.resumo.acoesAtrasadas} em atraso
                   </span>
                 ) : null}
+              </td>
+              <td className="px-3 py-3">
+                <SinalProjeto farol={linha.sinal} />
               </td>
               <td className="px-3 py-3">
                 <BarraProgresso resumo={linha.resumo} />
